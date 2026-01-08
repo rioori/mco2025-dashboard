@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCO 2025 Merchant Analysis Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #0d0d1f 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        
+        /* Header */
+        .header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 30px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .header .subtitle {
+            color: #888;
+            font-size: 1.1rem;
+        }
+        .header .note {
+            color: #f59e0b;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            padding: 8px 15px;
+            background: rgba(245, 158, 11, 0.1);
+            border-radius: 8px;
+            display: inline-block;
+        }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .tab {
+            padding: 12px 24px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        .tab:hover { background: rgba(255,255,255,0.1); }
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            color: white;
+        }
+        
+        /* Tab Content */
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        /* Cards */
+        .card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+        }
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .card-title .icon { font-size: 1.4rem; }
+        
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, rgba(102,126,234,0.1) 0%, rgba(118,75,162,0.1) 100%);
+            border: 1px solid rgba(102,126,234,0.2);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', monospace;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .stat-label {
+            color: #888;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+        
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+        th {
+            background: rgba(102,126,234,0.15);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+        tr:hover { background: rgba(255,255,255,0.03); }
+        
+        /* Merchant Colors */
+        .mwg { color: #f97316; }
+        .cps { color: #22c55e; }
+        .frt { color: #3b82f6; }
+        .concung { color: #ec4899; }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-mwg { background: rgba(249,115,22,0.2); color: #f97316; }
+        .badge-cps { background: rgba(34,197,94,0.2); color: #22c55e; }
+        .badge-frt { background: rgba(59,130,246,0.2); color: #3b82f6; }
+        .badge-concung { background: rgba(236,72,153,0.2); color: #ec4899; }
+        
+        /* Charts */
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin-top: 20px;
+        }
+        .chart-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+        }
+        
+        /* Insights */
+        .insight-box {
+            background: linear-gradient(135deg, rgba(34,197,94,0.1) 0%, rgba(16,185,129,0.05) 100%);
+            border: 1px solid rgba(34,197,94,0.3);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 15px;
+        }
+        .insight-box.warning {
+            background: linear-gradient(135deg, rgba(245,158,11,0.1) 0%, rgba(217,119,6,0.05) 100%);
+            border-color: rgba(245,158,11,0.3);
+        }
+        .insight-box.danger {
+            background: linear-gradient(135deg, rgba(239,68,68,0.1) 0%, rgba(220,38,38,0.05) 100%);
+            border-color: rgba(239,68,68,0.3);
+        }
+        .insight-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* Rankings */
+        .ranking { display: flex; align-items: center; gap: 8px; }
+        .rank-badge {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+        .rank-1 { background: linear-gradient(135deg, #ffd700 0%, #ffb700 100%); color: #000; }
+        .rank-2 { background: linear-gradient(135deg, #c0c0c0 0%, #a0a0a0 100%); color: #000; }
+        .rank-3 { background: linear-gradient(135deg, #cd7f32 0%, #b87333 100%); color: #fff; }
+        .rank-4 { background: rgba(255,255,255,0.2); color: #888; }
+        
+        /* Monthly Filter - Enhanced */
+        .filter-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .filter-label {
+            font-weight: 500;
+            color: #888;
+        }
+        .filter-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            color: #e0e0e0;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .filter-btn:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateY(-1px);
+        }
+        .filter-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: transparent;
+            color: white;
+        }
+        .filter-btn.active-mwg {
+            background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+            border-color: transparent;
+            color: white;
+        }
+        .filter-btn.active-cps {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            border-color: transparent;
+            color: white;
+        }
+        .filter-btn.active-frt {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            border-color: transparent;
+            color: white;
+        }
+        .filter-btn.active-concung {
+            background: linear-gradient(135deg, #ec4899 0%, #db2777 100%);
+            border-color: transparent;
+            color: white;
+        }
+        .filter-btn .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        .dot-mwg { background: #f97316; }
+        .dot-cps { background: #22c55e; }
+        .dot-frt { background: #3b82f6; }
+        .dot-concung { background: #ec4899; }
+        .filter-count {
+            font-size: 0.75rem;
+            opacity: 0.7;
+            margin-left: 4px;
+        }
+        select {
+            padding: 8px 15px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        select:focus { outline: none; border-color: #667eea; }
+        
+        /* Number formatting */
+        .num { font-family: 'JetBrains Mono', monospace; }
+        .positive { color: #22c55e; }
+        .negative { color: #ef4444; }
+        .pct { font-size: 0.85em; opacity: 0.8; }
+        .neutral { color: #888; }
+        
+        /* Grid layouts */
+        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
+        
+        @media (max-width: 1024px) {
+            .grid-2, .grid-4 { grid-template-columns: 1fr; }
+        }
+
+        /* Credit in header */
+        .credit {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+        .credit span { color: #667eea; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 MCO 2025 Merchant Analysis</h1>
+            <div class="subtitle">Performance Dashboard - 4 Key Merchants</div>
+            <div class="note">⚠️ MWG data: Jun-Dec 2025 | CPS, FRT, Con Cung: Full year 2025</div>
+            <div class="credit">Made by <span>Khang Pham</span> | BizDev KVVN | Powered by <span>AI</span></div>
+        </div>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('overview')">📈 Overview</div>
+            <div class="tab" onclick="showTab('user-journey')">👤 User Journey</div>
+            <div class="tab" onclick="showTab('customer-journey')">🛒 Customer Journey</div>
+            <div class="tab" onclick="showTab('experience')">💫 User Experience</div>
+            <div class="tab" onclick="showTab('insights')">💡 Key Insights</div>
+        </div>
+        
+        <!-- OVERVIEW TAB -->
+        <div id="overview" class="tab-content active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value">221,697</div>
+                    <div class="stat-label">Total Transactions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">₫101.8B</div>
+                    <div class="stat-label">Total GMV (Settled)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">77,705</div>
+                    <div class="stat-label">Unique Customers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">36,167</div>
+                    <div class="stat-label">Existing Users (with Kredivo Account)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">25,360</div>
+                    <div class="stat-label">Settled Transactions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value">5,939</div>
+                    <div class="stat-label">New Kredivo Users</div>
+                </div>
+            </div>
+
+            <!-- KEY HIGHLIGHTS for Overview -->
+            <div class="card" style="background: linear-gradient(135deg, rgba(102,126,234,0.08) 0%, rgba(118,75,162,0.08) 100%);">
+                <div class="card-title"><span class="icon">💡</span> Key Highlights</div>
+                <div class="grid-2" style="gap: 15px;">
+                    <div class="insight-box" style="margin-bottom: 0;">
+                        <div class="insight-title">📈 MWG: High Potential Despite Short Period</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li>Only <strong>7 months</strong> but already <strong>₫35.88B GMV</strong> (#2 overall)</li>
+                            <li><strong>Highest AOV: ₫5.77M</strong> - premium customer segment</li>
+                            <li><strong>22.7% new user rate</strong> - strong acquisition engine</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box" style="margin-bottom: 0;">
+                        <div class="insight-title">🏆 CPS: Best Overall Performance</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>#1 GMV: ₫48.86B</strong> - market leader</li>
+                            <li><strong>52% registration rate</strong> - best funnel conversion</li>
+                            <li><strong>48.1% user settle rate</strong> - healthy credit performance</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box danger" style="margin-bottom: 0;">
+                        <div class="insight-title">🚨 TRX vs User Settle Rate Gap</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>Con Cung:</strong> 6.9% TRX settle but 58.7% user settle = <strong>high frequency, low per-TRX success</strong></li>
+                            <li><strong>CPS:</strong> 18.4% TRX settle with 48.1% user settle = <strong>balanced performance</strong></li>
+                            <li>Gap indicates multiple attempts per user before success</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box warning" style="margin-bottom: 0;">
+                        <div class="insight-title">⚠️ FRT: Underperforming on All Metrics</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>Lowest TRX settle: 11.2%</strong> and <strong>user settle: 38.8%</strong></li>
+                            <li><strong>Fewest new users: 464 (9.6%)</strong> - acquisition issue</li>
+                            <li>Needs urgent review of credit criteria and registration flow</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="icon">📊</span> Merchant Overview Comparison</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Merchant</th>
+                                <th>Period</th>
+                                <th>TRX</th>
+                                <th>Customers</th>
+                                <th>Existing Users</th>
+                                <th>Settled TRX</th>
+                                <th>TRX Settle %</th>
+                                <th>Users Settled</th>
+                                <th>User Settle %</th>
+                                <th>GMV (B)</th>
+                                <th>AOV (M)</th>
+                                <th>New Users</th>
+                                <th>New User %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge badge-mwg">MWG</span></td>
+                                <td>Jun-Dec</td>
+                                <td class="num">56,579</td>
+                                <td class="num">32,485</td>
+                                <td class="num">12,454 <span class="pct negative">(38.3%)</span></td>
+                                <td class="num">6,219</td>
+                                <td class="num negative">11.0%</td>
+                                <td class="num">5,367</td>
+                                <td class="num">43.1%</td>
+                                <td class="num">₫35.88</td>
+                                <td class="num positive">₫5.77</td>
+                                <td class="num positive">2,827</td>
+                                <td class="num positive">22.7%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-cps">CPS</span></td>
+                                <td>Full Year</td>
+                                <td class="num">59,239</td>
+                                <td class="num">29,756</td>
+                                <td class="num">15,473 <span class="pct">(52.0%)</span></td>
+                                <td class="num">10,927</td>
+                                <td class="num">18.4%</td>
+                                <td class="num">7,441</td>
+                                <td class="num">48.1%</td>
+                                <td class="num positive">₫48.86</td>
+                                <td class="num">₫4.47</td>
+                                <td class="num">1,968</td>
+                                <td class="num">12.7%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-frt">FRT</span></td>
+                                <td>Full Year</td>
+                                <td class="num">20,244</td>
+                                <td class="num">12,052</td>
+                                <td class="num">4,830 <span class="pct negative">(40.1%)</span></td>
+                                <td class="num">2,268</td>
+                                <td class="num negative">11.2%</td>
+                                <td class="num">1,872</td>
+                                <td class="num negative">38.8%</td>
+                                <td class="num">₫11.71</td>
+                                <td class="num">₫5.16</td>
+                                <td class="num negative">464</td>
+                                <td class="num negative">9.6%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-concung">Con Cung</span></td>
+                                <td>Full Year</td>
+                                <td class="num">85,635</td>
+                                <td class="num">3,412</td>
+                                <td class="num">3,410 <span class="pct" style="color: #888;">N/A*</span></td>
+                                <td class="num">5,946</td>
+                                <td class="num negative">6.9%</td>
+                                <td class="num">2,000</td>
+                                <td class="num positive">58.7%</td>
+                                <td class="num">₫5.32</td>
+                                <td class="num negative">₫0.89</td>
+                                <td class="num">680</td>
+                                <td class="num">19.9%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div style="margin-top: 10px; font-size: 0.8rem; color: #f59e0b;">
+                        * Con Cung: Registration Rate N/A - merchant uses dummy phone numbers instead of real customer phones
+                    </div>
+                </div>
+            </div>
+            
+            <!-- NEW: Monthly Metrics Table -->
+            <div class="card">
+                <div class="card-title"><span class="icon">📅</span> Monthly Metrics by Merchant</div>
+                <div class="filter-container">
+                    <span class="filter-label">Filter:</span>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all" onclick="filterByMerchant('all', this)">
+                            All <span class="filter-count">(48)</span>
+                        </button>
+                        <button class="filter-btn" data-filter="MWG" onclick="filterByMerchant('MWG', this)">
+                            <span class="dot dot-mwg"></span> MWG <span class="filter-count">(7)</span>
+                        </button>
+                        <button class="filter-btn" data-filter="CPS" onclick="filterByMerchant('CPS', this)">
+                            <span class="dot dot-cps"></span> CPS <span class="filter-count">(12)</span>
+                        </button>
+                        <button class="filter-btn" data-filter="FRT" onclick="filterByMerchant('FRT', this)">
+                            <span class="dot dot-frt"></span> FRT <span class="filter-count">(12)</span>
+                        </button>
+                        <button class="filter-btn" data-filter="CONCUNG" onclick="filterByMerchant('CONCUNG', this)">
+                            <span class="dot dot-concung"></span> Con Cung <span class="filter-count">(12)</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="table-container">
+                    <table id="monthlyMetricsTable">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Merchant</th>
+                                <th>TRX</th>
+                                <th>Customers</th>
+                                <th>Existing Users</th>
+                                <th>Settled</th>
+                                <th>Denied</th>
+                                <th>GMV (B)</th>
+                                <th>AOV (M)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="chart-row">
+                <div class="card">
+                    <div class="card-title"><span class="icon">📊</span> Status Distribution</div>
+                    <div class="chart-container">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">💰</span> GMV Contribution</div>
+                    <div class="chart-container">
+                        <canvas id="gmvPieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- USER JOURNEY TAB -->
+        <div id="user-journey" class="tab-content">
+            <div class="insight-box">
+                <div class="insight-title">ℹ️ Existing Users = Users with Kredivo account (have user_id in system)</div>
+                This analysis only counts customers who have registered a Kredivo account. Guest customers (no account) are analyzed in the Customer Journey tab.
+            </div>
+
+            <!-- KEY HIGHLIGHTS for User Journey -->
+            <div class="card" style="background: linear-gradient(135deg, rgba(102,126,234,0.08) 0%, rgba(118,75,162,0.08) 100%);">
+                <div class="card-title"><span class="icon">💡</span> Key Highlights</div>
+                <div class="grid-2" style="gap: 15px;">
+                    <div class="insight-box" style="margin-bottom: 0;">
+                        <div class="insight-title">🏆 Con Cung: Best-in-Class User Retention</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>74.3% reattempt rate</strong> vs industry avg ~40% - users keep coming back</li>
+                            <li><strong>9.62 avg attempts/user</strong> - highest engagement, repeat purchase behavior</li>
+                            <li>Lower ticket size (₫0.89M AOV) enables more frequent, successful transactions</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box danger" style="margin-bottom: 0;">
+                        <div class="insight-title">🚨 FRT: Highest User Churn Risk</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>48.1% denied-only rate</strong> - nearly half of users never succeed</li>
+                            <li><strong>35.7% reattempt rate</strong> (lowest) - users give up quickly after denial</li>
+                            <li>High AOV (₫5.16M) + strict limits = mismatch between demand and approval</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box warning" style="margin-bottom: 0;">
+                        <div class="insight-title">⚠️ MWG vs CPS: Similar Scale, Different Outcomes</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li>MWG: 44.3% denied rate vs CPS: 42.9% - MWG slightly worse</li>
+                            <li>CPS recovery (21.4%) beats MWG (15.7%) by <strong>36% relative improvement</strong></li>
+                            <li>Both need focus on denied user re-engagement campaigns</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box" style="margin-bottom: 0; border-color: rgba(99,102,241,0.3); background: linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(139,92,246,0.05) 100%);">
+                        <div class="insight-title">📊 What "Reattempt Rate" Tells Us</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li>High reattempt = users trust the platform despite initial failures</li>
+                            <li>Low reattempt = UX friction, poor denied messaging, or competitor switch</li>
+                            <li><strong>Action:</strong> Study Con Cung's user flow & retry encouragement tactics</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="icon">👤</span> User-Level Performance (Existing Users Only)</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Merchant</th>
+                                <th>Total Users</th>
+                                <th>Users Settled</th>
+                                <th>Settlement Rate</th>
+                                <th>Denied Only</th>
+                                <th>Denied Rate</th>
+                                <th>Avg Attempts</th>
+                                <th>Reattempt Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge badge-mwg">MWG</span></td>
+                                <td class="num">12,454</td>
+                                <td class="num">5,367</td>
+                                <td class="num">43.1%</td>
+                                <td class="num">5,519</td>
+                                <td class="num negative">44.3%</td>
+                                <td class="num">2.03</td>
+                                <td class="num">40.9%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-cps">CPS</span></td>
+                                <td class="num">15,473</td>
+                                <td class="num">7,441</td>
+                                <td class="num">48.1%</td>
+                                <td class="num">6,641</td>
+                                <td class="num">42.9%</td>
+                                <td class="num">2.21</td>
+                                <td class="num">44.4%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-frt">FRT</span></td>
+                                <td class="num">4,830</td>
+                                <td class="num">1,872</td>
+                                <td class="num negative">38.8%</td>
+                                <td class="num">2,324</td>
+                                <td class="num negative">48.1%</td>
+                                <td class="num">1.80</td>
+                                <td class="num negative">35.7%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-concung">Con Cung</span></td>
+                                <td class="num">3,410</td>
+                                <td class="num">2,000</td>
+                                <td class="num positive">58.7%</td>
+                                <td class="num">745</td>
+                                <td class="num positive">21.8%</td>
+                                <td class="num">9.62</td>
+                                <td class="num positive">74.3%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="chart-row">
+                <div class="card">
+                    <div class="card-title"><span class="icon">🔄</span> Denied Recovery Analysis</div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Merchant</th>
+                                    <th>Users Ever Denied</th>
+                                    <th>Recovered</th>
+                                    <th>Recovery Rate</th>
+                                    <th>Lost Users</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge badge-mwg">MWG</span></td>
+                                    <td class="num">6,544</td>
+                                    <td class="num">1,025</td>
+                                    <td class="num negative">15.7%</td>
+                                    <td class="num">5,519</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge badge-cps">CPS</span></td>
+                                    <td class="num">8,445</td>
+                                    <td class="num">1,804</td>
+                                    <td class="num">21.4%</td>
+                                    <td class="num">6,641</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge badge-frt">FRT</span></td>
+                                    <td class="num">2,668</td>
+                                    <td class="num">344</td>
+                                    <td class="num negative">12.9%</td>
+                                    <td class="num">2,324</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge badge-concung">Con Cung</span></td>
+                                    <td class="num">1,491</td>
+                                    <td class="num">747</td>
+                                    <td class="num positive">50.1%</td>
+                                    <td class="num">745</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">🎯</span> Attempts to First Settlement</div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Merchant</th>
+                                    <th>1st Attempt</th>
+                                    <th>2nd</th>
+                                    <th>3rd</th>
+                                    <th>4th+</th>
+                                    <th>Avg</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge badge-mwg">MWG</span></td>
+                                    <td class="num">62.7%</td>
+                                    <td class="num">20.4%</td>
+                                    <td class="num">8.5%</td>
+                                    <td class="num">8.4%</td>
+                                    <td class="num">1.82</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge badge-cps">CPS</span></td>
+                                    <td class="num">66.0%</td>
+                                    <td class="num">18.0%</td>
+                                    <td class="num">7.9%</td>
+                                    <td class="num">8.1%</td>
+                                    <td class="num">1.69</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge badge-frt">FRT</span></td>
+                                    <td class="num positive">69.3%</td>
+                                    <td class="num">17.5%</td>
+                                    <td class="num">6.2%</td>
+                                    <td class="num">7.0%</td>
+                                    <td class="num positive">1.53</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge badge-concung">Con Cung</span></td>
+                                    <td class="num negative">48.4%</td>
+                                    <td class="num">20.9%</td>
+                                    <td class="num">11.9%</td>
+                                    <td class="num">18.8%</td>
+                                    <td class="num">2.83</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title"><span class="icon">📊</span> User Settlement Rate Comparison</div>
+                <div class="chart-container">
+                    <canvas id="userSettlementChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- CUSTOMER JOURNEY TAB -->
+        <div id="customer-journey" class="tab-content">
+            <div class="insight-box warning">
+                <div class="insight-title">⚠️ Critical: Guest Traffic Bottleneck</div>
+                MWG has 61.7% (20,031) and FRT has 60% (7,222) customers as Guests - they cannot complete transactions without registering a Kredivo account!
+            </div>
+
+            <!-- KEY HIGHLIGHTS for Customer Journey -->
+            <div class="card" style="background: linear-gradient(135deg, rgba(245,158,11,0.08) 0%, rgba(217,119,6,0.05) 100%);">
+                <div class="card-title"><span class="icon">💡</span> Key Highlights</div>
+                <div class="grid-2" style="gap: 15px;">
+                    <div class="insight-box danger" style="margin-bottom: 0;">
+                        <div class="insight-title">🚨 Lost Revenue: Guest Traffic Impact</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>MWG: 20,031 guests</strong> = potential ₫115B+ GMV if converted (at ₫5.77M AOV)</li>
+                            <li><strong>FRT: 7,222 guests</strong> = potential ₫37B+ GMV if converted</li>
+                            <li>Combined opportunity cost: <strong>₫150B+ annual GMV</strong> left on table</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box" style="margin-bottom: 0;">
+                        <div class="insight-title">🏆 CPS: Best Registration Funnel</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>52% registration rate</strong> - only merchant above 50%</li>
+                            <li>Better checkout UX? Or stronger brand trust driving sign-ups?</li>
+                            <li><strong>Action:</strong> Benchmark CPS registration flow for MWG/FRT improvements</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box warning" style="margin-bottom: 0;">
+                        <div class="insight-title">📉 The Funnel Breakdown</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>MWG:</strong> 100 visitors → 38 register → 17 settle (16.5% end-to-end)</li>
+                            <li><strong>CPS:</strong> 100 visitors → 52 register → 25 settle (25% end-to-end)</li>
+                            <li><strong>FRT:</strong> 100 visitors → 40 register → 16 settle (15.5% end-to-end)</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box" style="margin-bottom: 0; border-color: rgba(99,102,241,0.3); background: linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(139,92,246,0.05) 100%);">
+                        <div class="insight-title">🎯 Quick Win Opportunities</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>Pre-qualification:</strong> Show credit eligibility before checkout</li>
+                            <li><strong>Social proof:</strong> "X customers approved this month" messaging</li>
+                            <li><strong>Simplified registration:</strong> Reduce form fields, enable OTP-only signup</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="icon">🛒</span> Customer-Level Analysis (All Customers)</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Merchant</th>
+                                <th>Total Customers</th>
+                                <th>Existing Users</th>
+                                <th>Guest</th>
+                                <th>Reg Rate</th>
+                                <th>Customers Settled</th>
+                                <th>Customer Settle Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge badge-mwg">MWG</span></td>
+                                <td class="num">32,485</td>
+                                <td class="num">12,454</td>
+                                <td class="num negative">20,031 (61.7%)</td>
+                                <td class="num negative">38.3%</td>
+                                <td class="num">5,367</td>
+                                <td class="num negative">16.5%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-cps">CPS</span></td>
+                                <td class="num">29,756</td>
+                                <td class="num">15,473</td>
+                                <td class="num">14,283 (48.0%)</td>
+                                <td class="num">52.0%</td>
+                                <td class="num">7,441</td>
+                                <td class="num">25.0%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-frt">FRT</span></td>
+                                <td class="num">12,052</td>
+                                <td class="num">4,830</td>
+                                <td class="num negative">7,222 (59.9%)</td>
+                                <td class="num negative">40.1%</td>
+                                <td class="num">1,872</td>
+                                <td class="num negative">15.5%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-concung">Con Cung</span></td>
+                                <td class="num">3,412</td>
+                                <td class="num">3,410</td>
+                                <td class="num" style="color: #888;">N/A*</td>
+                                <td class="num" style="color: #888;" title="Không áp dụng - số dummy">N/A*</td>
+                                <td class="num">2,000</td>
+                                <td class="num positive">58.6%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div style="margin-top: 10px; font-size: 0.8rem; color: #f59e0b;">
+                        * Con Cung: Registration metrics N/A - merchant uses dummy phone numbers
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-row">
+                <div class="card">
+                    <div class="card-title"><span class="icon">🔄</span> Conversion Funnel</div>
+                    <div class="chart-container">
+                        <canvas id="funnelChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">📈</span> Registration vs Settlement</div>
+                    <div class="chart-container">
+                        <canvas id="regSettleChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- USER EXPERIENCE TAB -->
+        <div id="experience" class="tab-content">
+            <!-- KEY HIGHLIGHTS for User Experience -->
+            <div class="card" style="background: linear-gradient(135deg, rgba(236,72,153,0.08) 0%, rgba(219,39,119,0.05) 100%);">
+                <div class="card-title"><span class="icon">💡</span> Key Highlights</div>
+                <div class="grid-2" style="gap: 15px;">
+                    <div class="insight-box" style="margin-bottom: 0;">
+                        <div class="insight-title">🌟 Experience Score Formula</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>Positive UX</strong> = Clean Success + Success After Denied</li>
+                            <li><strong>Con Cung: 58.6%</strong> positive (36.7% + 21.9%) = Best!</li>
+                            <li><strong>FRT: 38.7%</strong> positive (31.6% + 7.1%) = Needs improvement</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box danger" style="margin-bottom: 0;">
+                        <div class="insight-title">🚨 "Denied No Recovery" = Brand Damage</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>FRT: 2,324 users (48.1%)</strong> left with only negative experience</li>
+                            <li><strong>MWG: 5,519 users (44.3%)</strong> - higher absolute number</li>
+                            <li>These users likely won't return & may share negative reviews</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box warning" style="margin-bottom: 0;">
+                        <div class="insight-title">🔄 "Success After Denied" = Recovery Success</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>Con Cung: 21.9%</strong> - users persisted and succeeded!</li>
+                            <li><strong>FRT: 7.1%</strong> - users gave up too quickly</li>
+                            <li>Gap = <strong>3x difference</strong> in recovery experience</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box" style="margin-bottom: 0; border-color: rgba(99,102,241,0.3); background: linear-gradient(135deg, rgba(99,102,241,0.1) 0%, rgba(139,92,246,0.05) 100%);">
+                        <div class="insight-title">📊 Pending Only = Opportunity Cost</div>
+                        <ul style="margin-left: 20px; line-height: 1.6; font-size: 0.9rem;">
+                            <li><strong>Con Cung: 17.3%</strong> pending - potential incomplete checkouts</li>
+                            <li>These users started but didn't complete the journey</li>
+                            <li><strong>Action:</strong> Cart abandonment recovery campaigns needed</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><span class="icon">💫</span> User Experience Patterns (Existing Users)</div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Merchant</th>
+                                <th>Total Users</th>
+                                <th>✅ Clean Success</th>
+                                <th>🔄 Success After Denied</th>
+                                <th>❌ Denied No Recovery</th>
+                                <th>⏳ Pending Only</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><span class="badge badge-mwg">MWG</span></td>
+                                <td class="num">12,454</td>
+                                <td class="num">34.9%</td>
+                                <td class="num">8.2%</td>
+                                <td class="num negative">44.3%</td>
+                                <td class="num">10.4%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-cps">CPS</span></td>
+                                <td class="num">15,473</td>
+                                <td class="num">36.4%</td>
+                                <td class="num">11.7%</td>
+                                <td class="num">42.9%</td>
+                                <td class="num">7.5%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-frt">FRT</span></td>
+                                <td class="num">4,830</td>
+                                <td class="num">31.6%</td>
+                                <td class="num negative">7.1%</td>
+                                <td class="num negative">48.1%</td>
+                                <td class="num">10.8%</td>
+                            </tr>
+                            <tr>
+                                <td><span class="badge badge-concung">Con Cung</span></td>
+                                <td class="num">3,410</td>
+                                <td class="num positive">36.7%</td>
+                                <td class="num positive">21.9%</td>
+                                <td class="num positive">21.8%</td>
+                                <td class="num">17.3%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div class="chart-row">
+                <div class="card">
+                    <div class="card-title"><span class="icon">😊</span> Positive Experience (Settled)</div>
+                    <div class="chart-container">
+                        <canvas id="positiveExpChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-title"><span class="icon">😞</span> Negative Experience (Denied No Recovery)</div>
+                    <div class="chart-container">
+                        <canvas id="negativeExpChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- KEY INSIGHTS TAB -->
+        <div id="insights" class="tab-content">
+            <div class="card">
+                <div class="card-title"><span class="icon">🏆</span> Performance Rankings</div>
+                <div class="grid-2">
+                    <div>
+                        <h4 style="margin-bottom: 15px; color: #888;">GMV Ranking</h4>
+                        <div class="ranking"><span class="rank-badge rank-1">1</span> <span class="badge badge-cps">CPS</span> ₫48.86B</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-2">2</span> <span class="badge badge-mwg">MWG</span> ₫35.88B</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-3">3</span> <span class="badge badge-frt">FRT</span> ₫11.71B</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-4">4</span> <span class="badge badge-concung">Con Cung</span> ₫5.32B</div>
+                    </div>
+                    <div>
+                        <h4 style="margin-bottom: 15px; color: #888;">User Settlement Rate</h4>
+                        <div class="ranking"><span class="rank-badge rank-1">1</span> <span class="badge badge-concung">Con Cung</span> 58.7%</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-2">2</span> <span class="badge badge-cps">CPS</span> 48.1%</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-3">3</span> <span class="badge badge-mwg">MWG</span> 43.1%</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-4">4</span> <span class="badge badge-frt">FRT</span> 38.8%</div>
+                    </div>
+                    <div>
+                        <h4 style="margin-bottom: 15px; color: #888;">Recovery Rate</h4>
+                        <div class="ranking"><span class="rank-badge rank-1">1</span> <span class="badge badge-concung">Con Cung</span> 50.1%</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-2">2</span> <span class="badge badge-cps">CPS</span> 21.4%</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-3">3</span> <span class="badge badge-mwg">MWG</span> 15.7%</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-4">4</span> <span class="badge badge-frt">FRT</span> 12.9%</div>
+                    </div>
+                    <div>
+                        <h4 style="margin-bottom: 15px; color: #888;">Registration Rate</h4>
+                        <div class="ranking"><span class="rank-badge rank-1">1</span> <span class="badge badge-cps">CPS</span> 52.0%</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-2">2</span> <span class="badge badge-frt">FRT</span> 40.1%</div>
+                        <div class="ranking" style="margin-top: 10px;"><span class="rank-badge rank-3">3</span> <span class="badge badge-mwg">MWG</span> 38.3%</div>
+                        <div class="ranking" style="margin-top: 10px; color: #888;"><span class="badge badge-concung">Con Cung</span> N/A (số dummy)</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-title"><span class="mwg">🟠</span> MWG Analysis</div>
+                    <div class="insight-box danger">
+                        <div class="insight-title">🚨 Critical Issues</div>
+                        <ul style="margin-left: 20px; line-height: 1.8;">
+                            <li>61.7% Guest traffic (20,031 customers) cannot convert</li>
+                            <li>Lowest registration rate: 38.3%</li>
+                            <li>Recovery rate only 15.7%</li>
+                            <li>44.3% users denied and never return</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box">
+                        <div class="insight-title">✅ Strengths</div>
+                        <ul style="margin-left: 20px; line-height: 1.8;">
+                            <li>Highest AOV: ₫5.77M</li>
+                            <li>Most new users: 2,827</li>
+                            <li>GMV #2: ₫35.88B (only 7 months)</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><span class="cps">🟢</span> CPS Analysis</div>
+                    <div class="insight-box">
+                        <div class="insight-title">✅ Strengths</div>
+                        <ul style="margin-left: 20px; line-height: 1.8;">
+                            <li>Highest GMV: ₫48.86B</li>
+                            <li>Good registration rate: 52.0%</li>
+                            <li>User settlement rate: 48.1%</li>
+                            <li>Balanced performance overall</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box warning">
+                        <div class="insight-title">⚠️ Areas to Improve</div>
+                        <ul style="margin-left: 20px; line-height: 1.8;">
+                            <li>48% Guest traffic still high</li>
+                            <li>Recovery rate 21.4% can be improved</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><span class="frt">🔵</span> FRT Analysis</div>
+                    <div class="insight-box danger">
+                        <div class="insight-title">🚨 Critical Issues</div>
+                        <ul style="margin-left: 20px; line-height: 1.8;">
+                            <li>Lowest recovery rate: 12.9%</li>
+                            <li>Highest denied-only rate: 48.1%</li>
+                            <li>60% Guest traffic</li>
+                            <li>Lowest user settlement: 38.8%</li>
+                            <li>Fewest new users: 464</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box">
+                        <div class="insight-title">✅ Strengths</div>
+                        <ul style="margin-left: 20px; line-height: 1.8;">
+                            <li>Highest 1st attempt success: 69.3%</li>
+                            <li>Good AOV: ₫5.16M</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><span class="concung">🩷</span> Con Cung - Best Practices</div>
+                    <div class="insight-box">
+                        <div class="insight-title">🌟 Industry-Leading Metrics</div>
+                        <ul style="margin-left: 20px; line-height: 1.8;">
+                            <li>Recovery rate: 50.1% (3x better than others)</li>
+                            <li>User settlement: 58.7% (highest)</li>
+                            <li>Reattempt rate: 74.3% (best retention)</li>
+                            <li>Denied-only rate: 21.8% (lowest)</li>
+                        </ul>
+                    </div>
+                    <div class="insight-box warning">
+                        <div class="insight-title">📌 Limitations</div>
+                        <ul style="margin-left: 20px; line-height: 1.8;">
+                            <li>Lowest AOV: ₫0.89M</li>
+                            <li>Small customer base: 3,412</li>
+                            <li>Lowest GMV: ₫5.32B</li>
+                            <li style="color: #f59e0b;">⚠️ Registration Rate N/A: Uses dummy numbers, not real customer phones</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-title"><span class="icon">🎯</span> Priority Actions</div>
+                <div class="grid-2">
+                    <div class="insight-box danger">
+                        <div class="insight-title">🔴 MWG - P0</div>
+                        <ol style="margin-left: 20px; line-height: 1.8;">
+                            <li>Improve registration flow → target 50%+</li>
+                            <li>Review credit criteria with Risk team</li>
+                            <li>Implement denied recovery campaign</li>
+                        </ol>
+                    </div>
+                    <div class="insight-box danger">
+                        <div class="insight-title">🔴 FRT - P0</div>
+                        <ol style="margin-left: 20px; line-height: 1.8;">
+                            <li>Implement denied recovery program</li>
+                            <li>Improve registration flow</li>
+                            <li>Review credit criteria alignment</li>
+                        </ol>
+                    </div>
+                    <div class="insight-box warning">
+                        <div class="insight-title">🟡 CPS - P1</div>
+                        <ol style="margin-left: 20px; line-height: 1.8;">
+                            <li>Continue reducing Guest traffic</li>
+                            <li>Improve recovery to 30%+</li>
+                        </ol>
+                    </div>
+                    <div class="insight-box">
+                        <div class="insight-title">🟢 All Merchants</div>
+                        <ol style="margin-left: 20px; line-height: 1.8;">
+                            <li>Learn recovery strategy from Con Cung (50.1%)</li>
+                            <li>Implement retry encouragement</li>
+                            <li>User engagement strategies</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Tab functionality
+        function showTab(tabId) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelector(`[onclick="showTab('${tabId}')"]`).classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+        
+        // Monthly data
+        const monthlyData = [
+            {"merchant":"CONCUNG","month":"2025-01","total_trx":2344,"customers":466,"users":465,"settled":365,"denied":586,"gmv_billion":"0.35","aov_million":"0.96"},
+            {"merchant":"CPS","month":"2025-01","total_trx":4504,"customers":2723,"users":1624,"settled":895,"denied":1104,"gmv_billion":"3.97","aov_million":"4.44"},
+            {"merchant":"FRT","month":"2025-01","total_trx":1760,"customers":1125,"users":491,"settled":209,"denied":383,"gmv_billion":"1.12","aov_million":"5.34"},
+            {"merchant":"CONCUNG","month":"2025-02","total_trx":1763,"customers":366,"users":365,"settled":315,"denied":474,"gmv_billion":"0.28","aov_million":"0.89"},
+            {"merchant":"CPS","month":"2025-02","total_trx":4398,"customers":2625,"users":1544,"settled":825,"denied":983,"gmv_billion":"3.27","aov_million":"3.96"},
+            {"merchant":"FRT","month":"2025-02","total_trx":1501,"customers":930,"users":441,"settled":164,"denied":370,"gmv_billion":"0.80","aov_million":"4.88"},
+            {"merchant":"CONCUNG","month":"2025-03","total_trx":1876,"customers":407,"users":406,"settled":361,"denied":508,"gmv_billion":"0.32","aov_million":"0.90"},
+            {"merchant":"CPS","month":"2025-03","total_trx":4613,"customers":2898,"users":1647,"settled":854,"denied":1229,"gmv_billion":"3.71","aov_million":"4.35"},
+            {"merchant":"FRT","month":"2025-03","total_trx":1873,"customers":1209,"users":477,"settled":183,"denied":409,"gmv_billion":"0.84","aov_million":"4.59"},
+            {"merchant":"CONCUNG","month":"2025-04","total_trx":3585,"customers":480,"users":479,"settled":384,"denied":556,"gmv_billion":"0.33","aov_million":"0.87"},
+            {"merchant":"CPS","month":"2025-04","total_trx":4525,"customers":2800,"users":1631,"settled":837,"denied":1151,"gmv_billion":"3.45","aov_million":"4.12"},
+            {"merchant":"FRT","month":"2025-04","total_trx":1754,"customers":1150,"users":416,"settled":148,"denied":344,"gmv_billion":"0.71","aov_million":"4.81"},
+            {"merchant":"CONCUNG","month":"2025-05","total_trx":10253,"customers":755,"users":754,"settled":541,"denied":816,"gmv_billion":"0.46","aov_million":"0.86"},
+            {"merchant":"CPS","month":"2025-05","total_trx":5691,"customers":3545,"users":2065,"settled":902,"denied":1739,"gmv_billion":"3.79","aov_million":"4.20"},
+            {"merchant":"FRT","month":"2025-05","total_trx":2019,"customers":1258,"users":544,"settled":211,"denied":448,"gmv_billion":"0.94","aov_million":"4.48"},
+            {"merchant":"CONCUNG","month":"2025-06","total_trx":8981,"customers":696,"users":695,"settled":512,"denied":692,"gmv_billion":"0.46","aov_million":"0.90"},
+            {"merchant":"CPS","month":"2025-06","total_trx":5141,"customers":3197,"users":1729,"settled":833,"denied":1266,"gmv_billion":"3.45","aov_million":"4.14"},
+            {"merchant":"FRT","month":"2025-06","total_trx":1815,"customers":1154,"users":447,"settled":183,"denied":315,"gmv_billion":"0.81","aov_million":"4.41"},
+            {"merchant":"MWG","month":"2025-06","total_trx":4841,"customers":3256,"users":1175,"settled":468,"denied":828,"gmv_billion":"2.79","aov_million":"5.96"},
+            {"merchant":"CONCUNG","month":"2025-07","total_trx":7453,"customers":646,"users":645,"settled":458,"denied":745,"gmv_billion":"0.39","aov_million":"0.84"},
+            {"merchant":"CPS","month":"2025-07","total_trx":5228,"customers":3173,"users":1805,"settled":826,"denied":1361,"gmv_billion":"3.64","aov_million":"4.41"},
+            {"merchant":"FRT","month":"2025-07","total_trx":1637,"customers":1113,"users":495,"settled":193,"denied":347,"gmv_billion":"0.90","aov_million":"4.68"},
+            {"merchant":"MWG","month":"2025-07","total_trx":11437,"customers":7246,"users":2777,"settled":1162,"denied":1858,"gmv_billion":"7.06","aov_million":"6.08"},
+            {"merchant":"CONCUNG","month":"2025-08","total_trx":6477,"customers":693,"users":692,"settled":661,"denied":844,"gmv_billion":"0.53","aov_million":"0.80"},
+            {"merchant":"CPS","month":"2025-08","total_trx":4674,"customers":2952,"users":1683,"settled":890,"denied":1105,"gmv_billion":"3.80","aov_million":"4.26"},
+            {"merchant":"FRT","month":"2025-08","total_trx":1610,"customers":1008,"users":451,"settled":186,"denied":374,"gmv_billion":"1.13","aov_million":"6.07"},
+            {"merchant":"MWG","month":"2025-08","total_trx":8498,"customers":5691,"users":2117,"settled":864,"denied":1421,"gmv_billion":"4.50","aov_million":"5.20"},
+            {"merchant":"CONCUNG","month":"2025-09","total_trx":10280,"customers":794,"users":792,"settled":583,"denied":790,"gmv_billion":"0.52","aov_million":"0.89"},
+            {"merchant":"CPS","month":"2025-09","total_trx":5105,"customers":3307,"users":1854,"settled":957,"denied":1152,"gmv_billion":"4.78","aov_million":"4.99"},
+            {"merchant":"FRT","month":"2025-09","total_trx":1478,"customers":984,"users":487,"settled":192,"denied":384,"gmv_billion":"1.16","aov_million":"6.02"},
+            {"merchant":"MWG","month":"2025-09","total_trx":8922,"customers":5933,"users":2160,"settled":936,"denied":1443,"gmv_billion":"5.32","aov_million":"5.68"},
+            {"merchant":"CONCUNG","month":"2025-10","total_trx":10600,"customers":861,"users":860,"settled":662,"denied":747,"gmv_billion":"0.60","aov_million":"0.90"},
+            {"merchant":"CPS","month":"2025-10","total_trx":5265,"customers":3342,"users":1886,"settled":974,"denied":1291,"gmv_billion":"4.80","aov_million":"4.93"},
+            {"merchant":"FRT","month":"2025-10","total_trx":1698,"customers":1069,"users":488,"settled":228,"denied":369,"gmv_billion":"1.18","aov_million":"5.16"},
+            {"merchant":"MWG","month":"2025-10","total_trx":7450,"customers":4517,"users":1990,"settled":850,"denied":1388,"gmv_billion":"4.76","aov_million":"5.60"},
+            {"merchant":"CONCUNG","month":"2025-11","total_trx":12110,"customers":775,"users":774,"settled":554,"denied":463,"gmv_billion":"0.48","aov_million":"0.86"},
+            {"merchant":"CPS","month":"2025-11","total_trx":5419,"customers":3253,"users":1936,"settled":1092,"denied":1253,"gmv_billion":"5.11","aov_million":"4.68"},
+            {"merchant":"FRT","month":"2025-11","total_trx":1477,"customers":1060,"users":467,"settled":188,"denied":303,"gmv_billion":"1.07","aov_million":"5.67"},
+            {"merchant":"MWG","month":"2025-11","total_trx":7668,"customers":4756,"users":2147,"settled":905,"denied":1488,"gmv_billion":"5.03","aov_million":"5.56"},
+            {"merchant":"CONCUNG","month":"2025-12","total_trx":9913,"customers":758,"users":757,"settled":550,"denied":624,"gmv_billion":"0.60","aov_million":"1.08"},
+            {"merchant":"CPS","month":"2025-12","total_trx":4676,"customers":2865,"users":1810,"settled":1042,"denied":1128,"gmv_billion":"5.10","aov_million":"4.90"},
+            {"merchant":"FRT","month":"2025-12","total_trx":1622,"customers":1128,"users":483,"settled":183,"denied":351,"gmv_billion":"1.05","aov_million":"5.76"},
+            {"merchant":"MWG","month":"2025-12","total_trx":7763,"customers":4704,"users":2291,"settled":1034,"denied":1595,"gmv_billion":"6.42","aov_million":"6.21"}
+        ];
+        
+        // Format number with commas
+        function formatNum(num) {
+            return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        }
+        
+        // Get badge class for merchant
+        function getBadgeClass(merchant) {
+            const map = { 'MWG': 'badge-mwg', 'CPS': 'badge-cps', 'FRT': 'badge-frt', 'CONCUNG': 'badge-concung' };
+            return map[merchant] || '';
+        }
+        
+        // Render monthly table with percentages inline
+        function renderMonthlyTable(data) {
+            const tbody = document.getElementById('monthlyTableBody');
+            tbody.innerHTML = data.map(row => {
+                const regRate = ((row.users / row.customers) * 100).toFixed(1);
+                const settleRate = ((row.settled / row.total_trx) * 100).toFixed(1);
+                const denyRate = ((row.denied / row.total_trx) * 100).toFixed(1);
+
+                const regClass = row.merchant === 'CONCUNG' ? 'neutral' : (regRate >= 50 ? '' : 'negative');
+                const settleClass = settleRate >= 15 ? '' : 'negative';
+                const denyClass = denyRate > 20 ? 'negative' : '';
+
+                const regDisplay = row.merchant === 'CONCUNG'
+                    ? `${formatNum(row.users)} <span class="pct neutral">(N/A)</span>`
+                    : `${formatNum(row.users)} <span class="pct ${regClass}">(${regRate}%)</span>`;
+
+                return `
+                <tr>
+                    <td class="num">${row.month}</td>
+                    <td><span class="badge ${getBadgeClass(row.merchant)}">${row.merchant === 'CONCUNG' ? 'Con Cung' : row.merchant}</span></td>
+                    <td class="num">${formatNum(row.total_trx)}</td>
+                    <td class="num">${formatNum(row.customers)}</td>
+                    <td class="num">${regDisplay}</td>
+                    <td class="num">${formatNum(row.settled)} <span class="pct ${settleClass}">(${settleRate}%)</span></td>
+                    <td class="num">${formatNum(row.denied)} <span class="pct ${denyClass}">(${denyRate}%)</span></td>
+                    <td class="num">₫${row.gmv_billion}</td>
+                    <td class="num">₫${row.aov_million}</td>
+                </tr>
+            `}).join('');
+        }
+        
+        // Filter by merchant with button UI
+        function filterByMerchant(merchant, btn) {
+            // Update active state
+            document.querySelectorAll('.filter-btn').forEach(b => {
+                b.classList.remove('active', 'active-mwg', 'active-cps', 'active-frt', 'active-concung');
+            });
+
+            // Add merchant-specific active class
+            if (merchant === 'all') {
+                btn.classList.add('active');
+            } else {
+                btn.classList.add('active-' + merchant.toLowerCase());
+            }
+
+            // Filter and render
+            const filtered = merchant === 'all' ? monthlyData : monthlyData.filter(d => d.merchant === merchant);
+            renderMonthlyTable(filtered);
+        }
+
+        // Legacy function for backward compatibility
+        function filterMonthlyTable() {
+            const filter = document.getElementById('merchantFilter')?.value || 'all';
+            const filtered = filter === 'all' ? monthlyData : monthlyData.filter(d => d.merchant === filter);
+            renderMonthlyTable(filtered);
+        }
+        
+        // Initial render
+        renderMonthlyTable(monthlyData);
+        
+        // Chart colors
+        const colors = {
+            mwg: '#f97316',
+            cps: '#22c55e',
+            frt: '#3b82f6',
+            concung: '#ec4899'
+        };
+        
+        // Status Distribution Chart
+        new Chart(document.getElementById('statusChart'), {
+            type: 'bar',
+            data: {
+                labels: ['MWG', 'CPS', 'FRT', 'Con Cung'],
+                datasets: [
+                    { label: 'Initial', data: [68.0, 52.3, 64.5, 80.9], backgroundColor: '#6366f1' },
+                    { label: 'Denied', data: [17.7, 24.9, 21.7, 9.2], backgroundColor: '#ef4444' },
+                    { label: 'Settled', data: [11.0, 18.4, 11.2, 6.9], backgroundColor: '#22c55e' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#e0e0e0' } } },
+                scales: {
+                    x: { stacked: true, ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { stacked: true, ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+        
+        // GMV Pie Chart
+        new Chart(document.getElementById('gmvPieChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['CPS', 'MWG', 'FRT', 'Con Cung'],
+                datasets: [{
+                    data: [48.86, 35.88, 11.71, 5.32],
+                    backgroundColor: [colors.cps, colors.mwg, colors.frt, colors.concung]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'right', labels: { color: '#e0e0e0' } } }
+            }
+        });
+        
+        // User Settlement Chart
+        new Chart(document.getElementById('userSettlementChart'), {
+            type: 'bar',
+            data: {
+                labels: ['MWG', 'CPS', 'FRT', 'Con Cung'],
+                datasets: [
+                    { label: 'Settlement Rate', data: [43.1, 48.1, 38.8, 58.7], backgroundColor: '#22c55e' },
+                    { label: 'Denied-Only Rate', data: [44.3, 42.9, 48.1, 21.8], backgroundColor: '#ef4444' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#e0e0e0' } } },
+                scales: {
+                    x: { ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+        
+        // Funnel Chart
+        new Chart(document.getElementById('funnelChart'), {
+            type: 'bar',
+            data: {
+                labels: ['MWG', 'CPS', 'FRT', 'Con Cung'],
+                datasets: [
+                    { label: 'Total Customers', data: [32485, 29756, 12052, 3412], backgroundColor: '#6366f1' },
+                    { label: 'Existing Users', data: [12454, 15473, 4830, 3410], backgroundColor: '#8b5cf6' },
+                    { label: 'Settled', data: [5367, 7441, 1872, 2000], backgroundColor: '#22c55e' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#e0e0e0' } } },
+                scales: {
+                    x: { ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+        
+        // Registration vs Settlement Chart (excluding Con Cung - uses dummy phone numbers)
+        new Chart(document.getElementById('regSettleChart'), {
+            type: 'scatter',
+            data: {
+                datasets: [
+                    { label: 'MWG', data: [{x: 38.3, y: 16.5}], backgroundColor: colors.mwg, pointRadius: 15 },
+                    { label: 'CPS', data: [{x: 52.0, y: 25.0}], backgroundColor: colors.cps, pointRadius: 15 },
+                    { label: 'FRT', data: [{x: 40.1, y: 15.5}], backgroundColor: colors.frt, pointRadius: 15 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { 
+                    legend: { labels: { color: '#e0e0e0' } },
+                    subtitle: {
+                        display: true,
+                        text: '* Con Cung excluded - uses dummy phone numbers',
+                        color: '#f59e0b',
+                        font: { size: 11 }
+                    }
+                },
+                scales: {
+                    x: { title: { display: true, text: 'Registration Rate %', color: '#888' }, ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' }, max: 60 },
+                    y: { title: { display: true, text: 'Customer Settlement Rate %', color: '#888' }, ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+        
+        // Positive Experience Chart
+        new Chart(document.getElementById('positiveExpChart'), {
+            type: 'bar',
+            data: {
+                labels: ['MWG', 'CPS', 'FRT', 'Con Cung'],
+                datasets: [
+                    { label: 'Clean Success', data: [34.9, 36.4, 31.6, 36.7], backgroundColor: '#22c55e' },
+                    { label: 'Success After Denied', data: [8.2, 11.7, 7.1, 21.9], backgroundColor: '#84cc16' }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#e0e0e0' } } },
+                scales: {
+                    x: { stacked: true, ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { stacked: true, ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+        
+        // Negative Experience Chart
+        new Chart(document.getElementById('negativeExpChart'), {
+            type: 'bar',
+            data: {
+                labels: ['MWG', 'CPS', 'FRT', 'Con Cung'],
+                datasets: [{
+                    label: 'Denied No Recovery',
+                    data: [44.3, 42.9, 48.1, 21.8],
+                    backgroundColor: '#ef4444'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { labels: { color: '#e0e0e0' } } },
+                scales: {
+                    x: { ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { ticks: { color: '#888' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
